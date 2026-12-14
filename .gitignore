@@ -1,0 +1,8 @@
+/target
+/dist
+*.zip
+*.log
+/data
+portable.flag
+.vscode/
+.idea/

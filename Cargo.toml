@@ -1,0 +1,57 @@
+[package]
+name = "open-photosvz"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Open PhotosVZ - a lightweight, privacy-focused, open-source photo viewer and basic image editor for Windows."
+authors = ["faridridgd"]
+license = "MIT"
+repository = "https://github.com/faridridgd/open-photosvz"
+homepage = "https://github.com/faridridgd/open-photosvz"
+readme = "README.md"
+keywords = ["photo-viewer", "image-editor", "egui", "privacy"]
+categories = ["multimedia::images", "graphics"]
+build = "build.rs"
+
+[lib]
+name = "open_photosvz"
+path = "src/lib.rs"
+
+[[bin]]
+name = "OpenPhotosVZ"
+path = "src/main.rs"
+
+[features]
+default = ["glow"]
+# OpenGL renderer (default). Works on integrated graphics and old drivers.
+glow = ["eframe/glow"]
+# Optional WGPU renderer (Direct3D 12 / Vulkan / Metal / GL). Build with:
+#   cargo build --release --no-default-features --features wgpu
+wgpu = ["eframe/wgpu"]
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["clipboard", "links", "x11", "wayland"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "bmp", "gif", "webp", "tiff", "ico", "pnm", "tga", "qoi"] }
+rayon = "1"
+kamadak-exif = "0.6"
+rfd = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system"] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 2

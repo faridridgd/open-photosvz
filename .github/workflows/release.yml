@@ -1,0 +1,37 @@
+name: Release
+on:
+  push: { tags: ["v*"] }
+permissions: { contents: write }
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: x86_64-pc-windows-msvc }
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test
+      - run: cargo build --release --target x86_64-pc-windows-msvc
+      - name: Package
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}"
+          $d = "dist/OpenPhotosVZ"
+          New-Item -ItemType Directory -Force "$d/licenses" | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/OpenPhotosVZ.exe $d/
+          Copy-Item README.md "$d/README.txt"
+          Copy-Item LICENSE "$d/LICENSE.txt"
+          Copy-Item THIRD-PARTY-LICENSES.txt $d/
+          Copy-Item CHANGELOG.md "$d/CHANGELOG.txt"
+          Copy-Item PRIVACY.md "$d/PRIVACY.txt"
+          Copy-Item assets/licenses/* "$d/licenses/"
+          $zip = "dist/OpenPhotosVZ-$v-windows-x64.zip"
+          Compress-Archive -Path $d -DestinationPath $zip
+          $h = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$h  OpenPhotosVZ-$v-windows-x64.zip" | Out-File dist/SHA256SUMS.txt -Encoding ascii
+      - uses: softprops/action-gh-release@v2
+        with:
+          prerelease: true
+          files: |
+            dist/OpenPhotosVZ-*-windows-x64.zip
+            dist/SHA256SUMS.txt
