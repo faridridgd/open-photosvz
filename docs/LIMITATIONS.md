@@ -1,6 +1,6 @@
 # Known limitations and planned features
 
-## Limitations in 1.0.0
+## Limitations in 1.2.0
 * **Beta, Windows runtime unverified** — see TESTED-PLATFORMS.md.
 * **WebP export is lossless only** (the encoder in the `image` crate does not offer lossy WebP).
 * **Metadata preservation** works for JPEG (EXIF/APP1) and PNG (eXIf) output only. EXIF orientation is reset to 1 because
@@ -16,6 +16,13 @@
   Japanese/Korean UI languages are not provided.
 * Dates are shown in local time.
 
+## Format notes (AVIF, JPEG XL, NEF)
+* **View-only.** Editing works on all three, but export is JPEG/PNG/WebP/BMP/TIFF/QOI as before.
+* **NEF** shows the JPEG preview embedded in the file (usually full resolution on recent Nikon bodies, smaller on old ones). The sensor data is **not developed**: no white-balance, exposure or noise changes on RAW data. Other RAW types (CR2, CR3, ARW, DNG, ORF, RW2) are not supported.
+* **AVIF:** `irot`/`imir` (rotate/mirror) boxes and HDR tone mapping are not applied; image sequences show the primary image only. Decoding large AVIFs is slower than JPEG.
+* **JPEG XL:** first frame only for animations; CMYK is rejected; everything is converted to sRGB.
+* Embedded EXIF is shown for NEF and AVIF; JPEG XL metadata boxes are not read.
+
 ## Planned (not implemented, not advertised in the app)
-AVIF, HEIC/HEIF, SVG viewing, camera RAW, in-app shortcut editor, lossy WebP export, ICC-aware display and export,
+HEIC/HEIF, SVG viewing, full RAW development (CR2/CR3/ARW/DNG…), in-app shortcut editor, lossy WebP export, ICC-aware display and export,
 animated image editing, batch operations, more translations.

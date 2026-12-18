@@ -314,7 +314,17 @@ pub fn build(img: &LoadedImage) -> Metadata {
             ),
             prop(
                 "file_type",
-                format_name(format).map(|n| format!("{n} image")),
+                img.probe
+                    .format_label
+                    .or_else(|| format_name(format))
+                    .map(|n| {
+                        // Descriptive labels such as "Nikon NEF (embedded JPEG preview)" stand alone.
+                        if n.contains('(') {
+                            n.to_string()
+                        } else {
+                            format!("{n} image")
+                        }
+                    }),
             ),
             prop("file_path", Some(path.display().to_string())),
             prop(
@@ -429,7 +439,13 @@ pub fn build(img: &LoadedImage) -> Metadata {
                 )),
             ),
             prop("orientation", Some(orientation)),
-            prop("format", format_name(format).map(String::from)),
+            prop(
+                "format",
+                img.probe
+                    .format_label
+                    .or_else(|| format_name(format))
+                    .map(String::from),
+            ),
             prop("color_type", Some(img.probe.color_type.clone())),
             prop(
                 "bit_depth",

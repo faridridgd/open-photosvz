@@ -3,7 +3,7 @@
 A fast, private, open-source **photo viewer and basic editor for Windows 10/11**, written in Rust with egui.
 Fully offline — no telemetry, no ads, no accounts, no network access of any kind.
 
-* Version **1.0.0 (Beta)** · MIT licence · © 2026 faridridgd
+* Version **1.2.0 (Beta)** · MIT licence · (c) 2026 - 2027 faridridgd
 * Repository: <https://github.com/faridridgd/open-photosvz>
 
 > **Beta status.** The code is complete and covered by automated tests on Linux, but this release has **not yet been
@@ -17,7 +17,7 @@ the cursor, pan, fit-to-window, true 100 %, rotate / flip, slideshow, animated G
 checkerboard for transparency, recent files and folders, copy image / copy path, show in Explorer, fullscreen.
 Large images are decoded in background threads; thumbnails are lazy and held in a bounded cache.
 
-**Formats (view):** JPEG, PNG, BMP, GIF, WebP, TIFF, ICO, PNM, TGA, QOI.
+**Formats (view):** JPEG, PNG, BMP, GIF, WebP, TIFF, ICO, PNM, TGA, QOI, **AVIF**, **JPEG XL**, **Nikon NEF** (shows the embedded JPEG preview, not a RAW development).
 **Formats (export):** JPEG, PNG, WebP (lossless), BMP, TIFF, QOI.
 
 **Editor (non-destructive)** — crop with handles and aspect presets (free, original, 1:1, 4:3, 3:2, 16:9, 9:16, custom),
@@ -37,7 +37,7 @@ configurable keyboard shortcuts (via `settings.json`), portable mode.
 
 ## Install
 
-Download `OpenPhotosVZ-v1.0.0-windows-x64.zip` from the Releases page, verify it against the published
+Download `OpenPhotosVZ-v1.2.0-windows-x64.zip` from the Releases page, verify it against the published
 `SHA256SUMS.txt`, extract anywhere and run `OpenPhotosVZ.exe`. No installer, no admin rights.
 *Settings → Windows integration → Add to "Open with"* registers the app for the current user only; your default
 photo app is never changed automatically.
@@ -46,7 +46,7 @@ photo app is never changed automatically.
 
 ## Build from source
 
-Requires Rust 1.85+ (edition 2024).
+Requires a current stable Rust (1.98 or newer, because of the AVIF decoder) and, on x86_64, [NASM](https://www.nasm.us/) on `PATH` (assembly optimisations of the AV1 decoder).
 
 ```sh
 cargo run --release                           # OpenGL (glow) backend, default
@@ -79,7 +79,7 @@ e.g. `{"shortcuts": {"rotate_cw": "Ctrl+R"}}`.
 See [docs/LIMITATIONS.md](docs/LIMITATIONS.md). In short: WebP export is lossless only; metadata is preserved only for
 JPEG and PNG and the ICC profile is not carried over; the edit preview uses a ≤2048 px proxy (export uses full
 resolution); animated images are edited/exported as their first frame; there is no in-app shortcut editor yet;
-AVIF, HEIC, SVG and camera RAW are **planned, not supported**.
+HEIC, SVG and full camera-RAW development are **planned, not supported**; AVIF, JPEG XL and NEF are view-only.
 
 ## Privacy
 

@@ -433,7 +433,7 @@ impl PhotosApp {
                         ui.end_row();
                     });
                 ui.add_space(6.0);
-                ui.label(format!("Copyright © 2026 {}", crate::DEVELOPER));
+                ui.label(crate::COPYRIGHT);
                 ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
                     for (key, url) in [

@@ -10,7 +10,7 @@ fn main() {
     if target_os != "windows" {
         return;
     }
-    let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "1.0.0".into());
+    let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "1.2.0".into());
     let mut res = winresource::WindowsResource::new();
     res.set_icon("assets/icons/app.ico");
     res.set_manifest_file("assets/windows/app.manifest");
@@ -22,7 +22,9 @@ fn main() {
     res.set("CompanyName", "faridridgd");
     res.set(
         "LegalCopyright",
-        "Copyright (c) 2026 faridridgd - MIT License",
+        // Shown in Explorer: right-click OpenPhotosVZ.exe > Properties > Details.
+        // Keep identical to `open_photosvz::COPYRIGHT` (a unit test checks this).
+        "(c) 2026 - 2027 faridridgd - MIT License",
     );
     res.set("OriginalFilename", "OpenPhotosVZ.exe");
     res.set("InternalName", "OpenPhotosVZ");

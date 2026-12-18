@@ -7,7 +7,7 @@
 //! * decoder panics (malformed files) are caught and reported as errors.
 //!
 //! Extensibility: every format goes through [`ImageDecoderBackend`]. Future formats
-//! (AVIF, HEIC/HEIF, SVG, camera RAW) can be added by implementing the trait and
+//! (HEIC/HEIF, SVG, full RAW development) can be added by implementing the trait and
 //! registering it in [`backends`] - no UI code needs to change.
 
 use crate::errors::{AppError, Result};
@@ -21,12 +21,12 @@ use std::sync::Arc;
 /// File extensions the viewer can open.
 pub const SUPPORTED_EXTENSIONS: &[&str] = &[
     "jpg", "jpeg", "jpe", "jfif", "png", "bmp", "dib", "gif", "webp", "tif", "tiff", "ico", "pnm",
-    "pbm", "pgm", "ppm", "pam", "tga", "qoi",
+    "pbm", "pgm", "ppm", "pam", "tga", "qoi", "avif", "jxl", "nef",
 ];
 
 /// Formats planned for the future; documented, but *not* decodable yet.
 pub const PLANNED_EXTENSIONS: &[&str] = &[
-    "avif", "heic", "heif", "svg", "svgz", "cr2", "nef", "arw", "dng", "orf", "rw2",
+    "heic", "heif", "svg", "svgz", "cr2", "cr3", "arw", "dng", "orf", "rw2",
 ];
 
 pub fn is_supported_path(path: &Path) -> bool {
@@ -96,6 +96,8 @@ impl DecodeLimits {
 #[derive(Clone, Debug, Default)]
 pub struct ImageProbe {
     pub format: Option<ImageFormat>,
+    /// Human-readable format name for formats the `image` crate does not know (JPEG XL, NEF ...).
+    pub format_label: Option<&'static str>,
     /// Dimensions as stored in the file (before EXIF orientation is applied).
     pub stored_width: u32,
     pub stored_height: u32,
@@ -173,7 +175,7 @@ fn orientation_number(o: Orientation) -> u8 {
 /// Pluggable decoder for one family of formats.
 pub trait ImageDecoderBackend: Send + Sync {
     fn name(&self) -> &'static str;
-    fn can_decode(&self, format: Option<ImageFormat>, head: &[u8]) -> bool;
+    fn can_decode(&self, path: &Path, format: Option<ImageFormat>, head: &[u8]) -> bool;
     /// Decodes every frame (a still image has exactly one).
     fn decode(
         &self,
@@ -227,6 +229,7 @@ fn probe_from_decoder<D: ImageDecoder>(
     let icc = dec.icc_profile().ok().flatten();
     ImageProbe {
         format,
+        format_label: None,
         stored_width: w,
         stored_height: h,
         color_type: format!("{ct:?}"),
@@ -239,7 +242,7 @@ fn probe_from_decoder<D: ImageDecoder>(
     }
 }
 
-fn to_rgba(mut img: DynamicImage, orientation: Orientation) -> RgbaImage {
+pub(crate) fn to_rgba(mut img: DynamicImage, orientation: Orientation) -> RgbaImage {
     img.apply_orientation(orientation);
     img.into_rgba8()
 }
@@ -279,7 +282,7 @@ impl ImageDecoderBackend for RasterBackend {
         "raster (image crate)"
     }
 
-    fn can_decode(&self, format: Option<ImageFormat>, _head: &[u8]) -> bool {
+    fn can_decode(&self, _path: &Path, format: Option<ImageFormat>, _head: &[u8]) -> bool {
         matches!(
             format,
             Some(
@@ -359,10 +362,42 @@ impl ImageDecoderBackend for RasterBackend {
     }
 }
 
+/// Decodes an in-memory, already-encoded still image (used for previews embedded in RAW files).
+/// `fallback_orientation` is used when the encoded image carries no orientation of its own.
+pub(crate) fn decode_encoded_still(
+    bytes: &[u8],
+    format: Option<ImageFormat>,
+    limits: &DecodeLimits,
+    fallback_orientation: Orientation,
+) -> Result<(ImageProbe, RgbaImage)> {
+    let mut r = image::ImageReader::new(std::io::Cursor::new(bytes));
+    match format {
+        Some(f) => r.set_format(f),
+        None => r = r.with_guessed_format()?,
+    }
+    let mut dec = r.into_decoder()?;
+    limits.check_dimensions(dec.dimensions().0, dec.dimensions().1)?;
+    dec.set_limits(limits.image_limits())?;
+    let own = dec.orientation().unwrap_or(Orientation::NoTransforms);
+    let orientation = if own == Orientation::NoTransforms {
+        fallback_orientation
+    } else {
+        own
+    };
+    let probe = probe_from_decoder(&mut dec, format, orientation);
+    let img = DynamicImage::from_decoder(dec)?;
+    Ok((probe, to_rgba(img, orientation)))
+}
+
 /// Registered decoder backends, tried in order.
 pub fn backends() -> &'static [&'static dyn ImageDecoderBackend] {
+    use super::codecs::{avif::AvifBackend, jxl::JxlBackend, nef::NefBackend};
+    static NEF: NefBackend = NefBackend;
+    static AVIF: AvifBackend = AvifBackend;
+    static JXL: JxlBackend = JxlBackend;
     static RASTER: RasterBackend = RasterBackend;
-    static LIST: [&dyn ImageDecoderBackend; 1] = [&RASTER];
+    // NEF first: a NEF is a TIFF and would otherwise be taken by the raster backend.
+    static LIST: [&dyn ImageDecoderBackend; 4] = [&NEF, &AVIF, &JXL, &RASTER];
     &LIST
 }
 
@@ -431,7 +466,7 @@ fn load_image_inner(
     let (format, head) = sniff(path)?;
     let backend = backends()
         .iter()
-        .find(|b| b.can_decode(format, &head))
+        .find(|b| b.can_decode(path, format, &head))
         .ok_or_else(|| {
             AppError::Unsupported(
                 path.extension()

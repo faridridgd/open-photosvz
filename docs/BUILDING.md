@@ -1,7 +1,8 @@
 # Building Open PhotosVZ
 
 ## Requirements
-* Rust 1.85 or newer (edition 2024). Install via <https://rustup.rs>.
+* Current stable Rust, **1.98 or newer** (the `avif-decode` crate declares 1.98 as its minimum). Install via <https://rustup.rs>.
+* **NASM** on `PATH` for x86_64 builds (AV1 decoder assembly): `apt install nasm`, `choco install nasm`, or `pacman -S mingw-w64-x86_64-nasm`.
 * **Windows MSVC build:** Visual Studio Build Tools (C++ workload) and target `x86_64-pc-windows-msvc`.
 * **Windows GNU build:** MinGW-w64 (e.g. MSYS2 `mingw-w64-x86_64-gcc`) and target `x86_64-pc-windows-gnu`.
 * **Linux (development only):** `libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev`.
@@ -28,5 +29,5 @@ files directly. A `locales/` folder placed next to the executable overrides the 
 
 ## Release package
 CI (`.github/workflows/release.yml`) builds on tags `v*` and publishes
-`OpenPhotosVZ-v1.0.0-windows-x64.zip` plus `SHA256SUMS.txt`. Contents:
+`OpenPhotosVZ-v1.2.0-windows-x64.zip` plus `SHA256SUMS.txt`. Contents:
 `OpenPhotosVZ.exe`, `README.txt`, `LICENSE.txt`, `THIRD-PARTY-LICENSES.txt`, `CHANGELOG.txt`, `PRIVACY.txt`, `licenses/` (font licences).

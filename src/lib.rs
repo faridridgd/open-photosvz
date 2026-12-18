@@ -21,5 +21,21 @@ pub mod viewer;
 pub const APP_NAME: &str = "Open PhotosVZ";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const RELEASE_STAGE: &str = "Beta";
+/// Copyright line shown in the About dialog and embedded in the Windows file properties.
+pub const COPYRIGHT: &str = "(c) 2026 - 2027 faridridgd - MIT License";
 pub const DEVELOPER: &str = "faridridgd";
 pub const REPO_URL: &str = "https://github.com/faridridgd/open-photosvz";
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn copyright_matches_windows_resource() {
+        let build_rs = include_str!("../build.rs");
+        assert!(
+            build_rs.contains(&format!("\"{}\"", super::COPYRIGHT)),
+            "build.rs LegalCopyright must equal COPYRIGHT"
+        );
+        assert_eq!(super::COPYRIGHT, "(c) 2026 - 2027 faridridgd - MIT License");
+        assert_eq!(super::APP_VERSION, "1.2.0");
+    }
+}
